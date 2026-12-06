@@ -4,17 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Shelter in Motion — Black Rock City">
-  <meta name="theme-color" content="#0d0b09">
+  <meta name="theme-color" content="#0c0a08">
   <title>Black Rock City — Shelter in Motion</title>
 
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=JetBrains+Mono:wght@300;400&family=Spectral:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@300;400&family=Spectral:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
 
   <!-- App Styles -->
   <link rel="stylesheet" href="../css/main.css">
   <link rel="stylesheet" href="../css/entry.css">
+  <link rel="stylesheet" href="../css/lightbox.css">
 </head>
 <body class="entry-page">
 
@@ -26,12 +27,14 @@
 
   <!-- Top Navigation -->
   <nav class="entry-nav-header">
-    <a href="../index.html" class="back-to-map">&larr; Back to Map</a>
+    <a href="../index.html#stop=black-rock" class="back-to-map">&larr; Back to Map</a>
+    <span class="entry-nav-title">Black Rock City</span>
   </nav>
 
   <!-- Hero Section -->
   <header class="entry-hero">
-    <div class="entry-hero-img photo" style="background-color: #252019; width: 100%; height: 100%;"></div>
+    <img class="entry-hero-img photo" src="../assets/images/black-rock/black-rock-gallery-5.webp"
+         alt="Cyclists crossing the open playa of Black Rock City, RVs and camps on the horizon">
     <div class="entry-hero-gradient"></div>
   </header>
 
@@ -50,7 +53,7 @@
 
   <!-- Article Content -->
   <article class="entry-content">
-    
+
     <div class="entry-text">
       <p>Burning Man. Its own world.</p>
       <p>More content to be written for this marquee stop...</p>
@@ -59,10 +62,14 @@
     <!-- Asymmetrical Photo Gallery -->
     <div class="gallery-row">
       <figure>
-        <div class="photo" style="background-color: #252019; width: 100%; height: 500px;"></div>
+        <img class="photo" src="../assets/images/black-rock/black-rock-gallery-2.webp" loading="lazy"
+             alt="Glowing LED rings lighting up camp at night">
+        <figcaption class="gallery-caption">LED rings lighting up camp after dark</figcaption>
       </figure>
       <figure>
-        <div class="photo" style="background-color: #332d24; width: 100%; height: 650px;"></div>
+        <img class="photo" src="../assets/images/black-rock/black-rock-gallery-8.webp" loading="lazy"
+             alt="A fire dancer spinning flames before a crowd on the night playa">
+        <figcaption class="gallery-caption">Fire spinner on the open night playa</figcaption>
       </figure>
     </div>
 
@@ -72,20 +79,44 @@
 
     <div class="gallery-row reverse">
       <figure>
-        <div class="photo" style="background-color: #252019; width: 100%; height: 600px;"></div>
+        <img class="photo" src="../assets/images/black-rock/black-rock-gallery-3.webp" loading="lazy"
+             alt="Posing with friends in front of a steamroller art car">
+        <figcaption class="gallery-caption">With friends beside a steamroller art car</figcaption>
       </figure>
       <figure>
-        <div class="photo" style="background-color: #332d24; width: 100%; height: 400px;"></div>
+        <img class="photo" src="../assets/images/black-rock/black-rock-gallery-6.webp" loading="lazy"
+             alt="Sunset selfie on the playa, camps glowing in the haze">
+        <figcaption class="gallery-caption">Dust and sunset light across the camps</figcaption>
+      </figure>
+    </div>
+
+    <div class="gallery-row">
+      <figure>
+        <img class="photo" src="../assets/images/black-rock/black-rock-gallery-1.webp" loading="lazy"
+             alt="A night dodgeball court strung with lights and netting">
+        <figcaption class="gallery-caption">Night dodgeball court on the playa</figcaption>
+      </figure>
+      <figure>
+        <img class="photo" src="../assets/images/black-rock/black-rock-hero.webp" loading="lazy"
+             alt="Holding up a bike wheel wrapped in blue LEDs beside the RV">
+        <figcaption class="gallery-caption">LED-wrapped bike wheel beside the RV</figcaption>
       </figure>
     </div>
 
   </article>
 
   <!-- Footer Navigation -->
-  <nav class="entry-footer-nav">
-    <a href="#" class="nav-link">&larr; Previous Stop</a>
-    <a href="#" class="nav-link">Next Stop &rarr;</a>
+  <nav class="entry-footer-nav" aria-label="Entry navigation">
+    <a href="port-angeles.html" class="nav-link">
+      <span class="nav-label">&larr; Previous Entry</span>
+      <span class="nav-title">Port Angeles</span>
+    </a>
+    <a href="los-angeles.html" class="nav-link nav-link-next">
+      <span class="nav-label">Next Entry &rarr;</span>
+      <span class="nav-title">Los Angeles</span>
+    </a>
   </nav>
 
+  <script type="module" src="../js/entry.js"></script>
 </body>
 </html>

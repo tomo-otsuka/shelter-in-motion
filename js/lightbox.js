@@ -3,15 +3,7 @@
  *
  * Usage:
  *   import { openLightbox, closeLightbox } from './lightbox.js';
- *   openLightbox(photoUrls, startIndex, 'Bend, Oregon');
- *
- * Features:
- *   - Keyboard: Escape closes, ←/→ navigate
- *   - Touch: swipe left/right to navigate
- *   - Click overlay to close
- *   - Preloads adjacent images
- *   - Smooth crossfade transitions
- *   - Prevents body scroll while open
+ *   openLightbox(photoUrls, startIndex, 'Seattle', captions);
  */
 
 // ---------------------------------------------------------------------------
@@ -21,6 +13,7 @@
 let isOpen = false;
 let currentIndex = 0;
 let photos = [];
+let photoCaptions = [];
 let stopTitle = '';
 let isTransitioning = false;
 
@@ -30,6 +23,7 @@ let imageEl = null;
 let spinnerEl = null;
 let counterEl = null;
 let captionEl = null;
+let thumbsEl = null;
 let prevBtn = null;
 let nextBtn = null;
 let closeBtn = null;
@@ -57,16 +51,20 @@ function buildLightbox() {
   lightboxEl.setAttribute('aria-label', 'Photo viewer');
 
   lightboxEl.innerHTML = `
-    <button class="lightbox-close" aria-label="Close lightbox"></button>
-    <button class="lightbox-arrow lightbox-arrow-prev" aria-label="Previous photo"></button>
-    <button class="lightbox-arrow lightbox-arrow-next" aria-label="Next photo"></button>
+    <button class="lightbox-close" type="button" aria-label="Close lightbox"></button>
+    <button class="lightbox-arrow lightbox-arrow-prev" type="button" aria-label="Previous photo"></button>
+    <button class="lightbox-arrow lightbox-arrow-next" type="button" aria-label="Next photo"></button>
     <div class="lightbox-image-wrap">
       <div class="lightbox-spinner" aria-hidden="true"></div>
       <img class="lightbox-image" alt="" draggable="false" />
     </div>
-    <div class="lightbox-info">
-      <span class="lightbox-counter"></span>
-      <span class="lightbox-caption"></span>
+    <div class="lightbox-bottom">
+      <div class="lightbox-info">
+        <span class="lightbox-counter"></span>
+        <span class="lightbox-caption"></span>
+        <span class="lightbox-kbd-hint" aria-hidden="true">&larr; &rarr; &middot; ESC</span>
+      </div>
+      <div class="lightbox-thumbs" role="listbox" aria-label="Photo thumbnails"></div>
     </div>
   `;
 
@@ -77,22 +75,20 @@ function buildLightbox() {
   spinnerEl = lightboxEl.querySelector('.lightbox-spinner');
   counterEl = lightboxEl.querySelector('.lightbox-counter');
   captionEl = lightboxEl.querySelector('.lightbox-caption');
+  thumbsEl = lightboxEl.querySelector('.lightbox-thumbs');
   prevBtn = lightboxEl.querySelector('.lightbox-arrow-prev');
   nextBtn = lightboxEl.querySelector('.lightbox-arrow-next');
   closeBtn = lightboxEl.querySelector('.lightbox-close');
 
   // --- Event Listeners ---
-
-  // Close button
   closeBtn.addEventListener('click', closeLightbox);
 
-  // Navigation
   prevBtn.addEventListener('click', (e) => { e.stopPropagation(); navigate(-1); });
   nextBtn.addEventListener('click', (e) => { e.stopPropagation(); navigate(1); });
 
-  // Click on overlay (outside image) to close
+  // Click on overlay backdrop or empty image-wrap area to close
   lightboxEl.addEventListener('click', (e) => {
-    if (e.target === lightboxEl) {
+    if (e.target === lightboxEl || e.target.classList.contains('lightbox-image-wrap')) {
       closeLightbox();
     }
   });
@@ -103,6 +99,46 @@ function buildLightbox() {
   lightboxEl.addEventListener('touchend', onTouchEnd, { passive: true });
 }
 
+/**
+ * Populate the 35mm contact-sheet thumbnail strip.
+ */
+function buildThumbStrip() {
+  if (!thumbsEl) return;
+  thumbsEl.innerHTML = '';
+
+  if (photos.length <= 1) {
+    thumbsEl.hidden = true;
+    return;
+  }
+
+  thumbsEl.hidden = false;
+
+  photos.forEach((src, index) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'lightbox-thumb';
+    btn.setAttribute('aria-label', `View photo ${index + 1}`);
+    btn.dataset.index = String(index);
+
+    const img = document.createElement('img');
+    img.src = src;
+    img.alt = '';
+    img.loading = 'lazy';
+    img.draggable = false;
+
+    btn.appendChild(img);
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (index !== currentIndex && !isTransitioning) {
+        currentIndex = index;
+        showPhoto(currentIndex, true);
+      }
+    });
+
+    thumbsEl.appendChild(btn);
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Public API
 // ---------------------------------------------------------------------------
@@ -111,18 +147,22 @@ function buildLightbox() {
  * Open the lightbox.
  * @param {string[]} photoSrcs - Array of full image src URLs
  * @param {number} startIndex - Index of the photo to display first
- * @param {string} title - Stop title for the caption
+ * @param {string} title - Fallback stop title for the caption
+ * @param {string[]} captions - Optional per-photo captions (e.g. alt text)
  */
-export function openLightbox(photoSrcs, startIndex = 0, title = '') {
+export function openLightbox(photoSrcs, startIndex = 0, title = '', captions = []) {
   if (!photoSrcs || photoSrcs.length === 0) return;
 
   buildLightbox();
 
   photos = photoSrcs;
+  photoCaptions = Array.isArray(captions) ? captions : [];
   currentIndex = Math.max(0, Math.min(startIndex, photos.length - 1));
   stopTitle = title;
   isOpen = true;
   isTransitioning = false;
+
+  buildThumbStrip();
 
   // Lock body scroll
   document.body.classList.add('lightbox-no-scroll');
@@ -133,9 +173,8 @@ export function openLightbox(photoSrcs, startIndex = 0, title = '') {
   // Show the photo
   showPhoto(currentIndex, false);
 
-  // Trigger open animation (two-step to ensure CSS transition fires)
+  // Trigger open animation
   lightboxEl.classList.add('lightbox-open');
-  // Force reflow before adding visible class
   lightboxEl.offsetHeight; // eslint-disable-line no-unused-expressions
   lightboxEl.classList.add('lightbox-visible');
 }
@@ -148,24 +187,18 @@ export function closeLightbox() {
 
   isOpen = false;
 
-  // Start exit animation
   lightboxEl.classList.remove('lightbox-visible');
-
-  // Unbind keyboard
   document.removeEventListener('keydown', onKeyDown);
 
-  // After animation completes, fully hide
   const onTransitionEnd = () => {
     lightboxEl.classList.remove('lightbox-open');
     document.body.classList.remove('lightbox-no-scroll');
-    // Clean up image src to free memory
     imageEl.src = '';
     lightboxEl.removeEventListener('transitionend', onTransitionEnd);
   };
 
   lightboxEl.addEventListener('transitionend', onTransitionEnd, { once: true });
 
-  // Fallback: force cleanup if transitionend doesn't fire
   setTimeout(() => {
     if (!isOpen && lightboxEl.classList.contains('lightbox-open')) {
       lightboxEl.classList.remove('lightbox-open');
@@ -191,8 +224,6 @@ function navigate(direction) {
 
 /**
  * Display a photo by index with an optional crossfade transition.
- * @param {number} index
- * @param {boolean} animate - Whether to animate the transition
  */
 function showPhoto(index, animate) {
   updateControls();
@@ -202,7 +233,6 @@ function showPhoto(index, animate) {
   if (animate) {
     isTransitioning = true;
 
-    // Phase 1: Fade out current image
     imageEl.classList.add('lightbox-photo-leaving');
     imageEl.classList.remove('lightbox-photo-entered');
 
@@ -211,13 +241,11 @@ function showPhoto(index, animate) {
       loadAndShow(src);
     };
 
-    // Wait for fade-out transition
-    setTimeout(afterFadeOut, 200);
+    setTimeout(afterFadeOut, 180);
   } else {
     loadAndShow(src);
   }
 
-  // Preload neighbors
   preloadAdjacent(index);
 }
 
@@ -225,35 +253,30 @@ function showPhoto(index, animate) {
  * Load an image src and fade it in once ready.
  */
 function loadAndShow(src) {
-  // Check if already cached in browser
   const cached = preloadCache.get(src);
   const alreadyLoaded = cached && cached.complete && cached.naturalWidth > 0;
+  const activeCaption = photoCaptions[currentIndex] || stopTitle || 'Photo';
 
   if (alreadyLoaded) {
-    // Instant display — already in memory
     imageEl.classList.add('lightbox-photo-entering');
     imageEl.src = src;
-    imageEl.alt = stopTitle || 'Photo';
+    imageEl.alt = activeCaption;
     spinnerEl.classList.remove('loading');
-    // Force reflow for transition
     imageEl.offsetHeight; // eslint-disable-line no-unused-expressions
     imageEl.classList.remove('lightbox-photo-entering');
     imageEl.classList.add('lightbox-photo-entered');
     isTransitioning = false;
   } else {
-    // Need to load — show spinner after delay
     imageEl.classList.add('lightbox-photo-entering');
     spinnerEl.classList.add('loading');
 
     const tempImg = new Image();
     tempImg.onload = () => {
-      // Don't update if user has navigated away
       if (photos[currentIndex] !== src) return;
 
       spinnerEl.classList.remove('loading');
       imageEl.src = src;
-      imageEl.alt = stopTitle || 'Photo';
-      // Force reflow
+      imageEl.alt = activeCaption;
       imageEl.offsetHeight; // eslint-disable-line no-unused-expressions
       imageEl.classList.remove('lightbox-photo-entering');
       imageEl.classList.add('lightbox-photo-entered');
@@ -283,23 +306,34 @@ function preloadAdjacent(index) {
 }
 
 /**
- * Update button states, counter, and caption.
+ * Update button states, counter, caption, and active thumbnail.
  */
 function updateControls() {
-  // Counter
-  counterEl.textContent = `${currentIndex + 1} / ${photos.length}`;
+  const padWidth = photos.length >= 10 ? 2 : 1;
+  const curStr = String(currentIndex + 1).padStart(padWidth, '0');
+  const totStr = String(photos.length).padStart(padWidth, '0');
+  counterEl.textContent = `${curStr} / ${totStr}`;
 
-  // Caption
-  captionEl.textContent = stopTitle;
+  const activeCaption = photoCaptions[currentIndex] || stopTitle;
+  captionEl.textContent = activeCaption;
 
-  // Arrow states
   prevBtn.disabled = currentIndex <= 0;
   nextBtn.disabled = currentIndex >= photos.length - 1;
 
-  // Hide arrows if only one photo
   const singlePhoto = photos.length <= 1;
   prevBtn.style.display = singlePhoto ? 'none' : '';
   nextBtn.style.display = singlePhoto ? 'none' : '';
+
+  if (thumbsEl && !thumbsEl.hidden) {
+    thumbsEl.querySelectorAll('.lightbox-thumb').forEach((thumb, idx) => {
+      const isActive = idx === currentIndex;
+      thumb.classList.toggle('active', isActive);
+      thumb.setAttribute('aria-selected', String(isActive));
+      if (isActive) {
+        thumb.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+      }
+    });
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -342,13 +376,12 @@ function onTouchMove(e) {
   const dx = e.touches[0].clientX - touchStartX;
   const dy = e.touches[0].clientY - touchStartY;
 
-  // Determine if horizontal swipe (vs vertical scroll)
   if (!isSwiping && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.5) {
     isSwiping = true;
   }
 
   if (isSwiping) {
-    e.preventDefault(); // Prevent page scroll during horizontal swipe
+    e.preventDefault();
     touchDeltaX = dx;
   }
 }
@@ -356,12 +389,12 @@ function onTouchMove(e) {
 function onTouchEnd() {
   if (!isOpen || !isSwiping) return;
 
-  const threshold = 50; // Minimum swipe distance in px
+  const threshold = 50;
 
   if (touchDeltaX > threshold) {
-    navigate(-1); // Swipe right → previous
+    navigate(-1);
   } else if (touchDeltaX < -threshold) {
-    navigate(1);  // Swipe left → next
+    navigate(1);
   }
 
   touchDeltaX = 0;

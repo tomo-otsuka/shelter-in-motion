@@ -14,8 +14,8 @@ import { showMarker, getMap } from './map.js';
  * @param {L.Polyline} routeLayer - The main route polyline
  * @param {L.Polyline} glowLayer - The glow polyline
  * @param {Object} options
- * @param {number} options.duration - Total animation time in ms (default 6000)
- * @param {number} options.delay - Delay before starting in ms (default 800)
+ * @param {number} options.duration - Total animation time in ms (default 2000)
+ * @param {number} options.delay - Delay before starting in ms (default 400)
  * @returns {Promise} Resolves when animation completes
  */
 export function animateRoute(routeLayer, glowLayer, options = {}) {
@@ -24,9 +24,14 @@ export function animateRoute(routeLayer, glowLayer, options = {}) {
     delay = 400,
   } = options;
 
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    showAllMarkersNow();
+    return Promise.resolve();
+  }
+
   return new Promise((resolve) => {
     setTimeout(() => {
-      const pathEl = routeLayer.getElement();
+      const pathEl = routeLayer?.getElement();
       const glowEl = glowLayer?.getElement();
 
       if (!pathEl) {
@@ -64,7 +69,21 @@ export function animateRoute(routeLayer, glowLayer, options = {}) {
       // Schedule marker reveals to sync with route progress
       scheduleMarkerReveals(routeLayer, duration);
 
-      setTimeout(resolve, duration + 200);
+      // Clear inline dasharray/dashoffset once animation finishes so CSS
+      // dashed styling applies cleanly at any zoom level
+      setTimeout(() => {
+        pathEl.style.strokeDasharray = '';
+        pathEl.style.strokeDashoffset = '';
+        pathEl.style.transition = '';
+
+        if (glowEl) {
+          glowEl.style.strokeDasharray = '';
+          glowEl.style.strokeDashoffset = '';
+          glowEl.style.transition = '';
+        }
+
+        resolve();
+      }, duration + 150);
     }, delay);
   });
 }

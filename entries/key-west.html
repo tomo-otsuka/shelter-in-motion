@@ -4,17 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Shelter in Motion — Key West">
-  <meta name="theme-color" content="#0d0b09">
+  <meta name="theme-color" content="#0c0a08">
   <title>Key West — Shelter in Motion</title>
 
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=JetBrains+Mono:wght@300;400&family=Spectral:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@300;400&family=Spectral:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
 
   <!-- App Styles -->
   <link rel="stylesheet" href="../css/main.css">
   <link rel="stylesheet" href="../css/entry.css">
+  <link rel="stylesheet" href="../css/lightbox.css">
 </head>
 <body class="entry-page">
 
@@ -26,12 +27,15 @@
 
   <!-- Top Navigation -->
   <nav class="entry-nav-header">
-    <a href="../index.html" class="back-to-map">&larr; Back to Map</a>
+    <a href="../index.html#stop=key-west" class="back-to-map">&larr; Back to Map</a>
+    <span class="entry-nav-title">Key West</span>
   </nav>
 
   <!-- Hero Section -->
   <header class="entry-hero">
-    <div class="entry-hero-img photo" style="background-color: #252019; width: 100%; height: 100%;"></div>
+    <div class="photo-placeholder hero-placeholder" aria-hidden="true">
+      <span class="photo-placeholder-label">Archival stills forthcoming</span>
+    </div>
     <div class="entry-hero-gradient"></div>
   </header>
 
@@ -50,7 +54,7 @@
 
   <!-- Article Content -->
   <article class="entry-content">
-    
+
     <div class="entry-text">
       <p>The southernmost point.</p>
       <p>More content to be written for this marquee stop...</p>
@@ -59,10 +63,10 @@
     <!-- Asymmetrical Photo Gallery -->
     <div class="gallery-row">
       <figure>
-        <div class="photo" style="background-color: #252019; width: 100%; height: 500px;"></div>
+        <div class="photo-placeholder"><span class="photo-placeholder-label">Photograph forthcoming</span></div>
       </figure>
       <figure>
-        <div class="photo" style="background-color: #332d24; width: 100%; height: 650px;"></div>
+        <div class="photo-placeholder tall"><span class="photo-placeholder-label">Photograph forthcoming</span></div>
       </figure>
     </div>
 
@@ -72,20 +76,27 @@
 
     <div class="gallery-row reverse">
       <figure>
-        <div class="photo" style="background-color: #252019; width: 100%; height: 600px;"></div>
+        <div class="photo-placeholder tall"><span class="photo-placeholder-label">Photograph forthcoming</span></div>
       </figure>
       <figure>
-        <div class="photo" style="background-color: #332d24; width: 100%; height: 400px;"></div>
+        <div class="photo-placeholder"><span class="photo-placeholder-label">Photograph forthcoming</span></div>
       </figure>
     </div>
 
   </article>
 
   <!-- Footer Navigation -->
-  <nav class="entry-footer-nav">
-    <a href="#" class="nav-link">&larr; Previous Stop</a>
-    <a href="#" class="nav-link">Next Stop &rarr;</a>
+  <nav class="entry-footer-nav" aria-label="Entry navigation">
+    <a href="asheville.html" class="nav-link">
+      <span class="nav-label">&larr; Previous Entry</span>
+      <span class="nav-title">Asheville</span>
+    </a>
+    <a href="austin.html" class="nav-link nav-link-next">
+      <span class="nav-label">Next Entry &rarr;</span>
+      <span class="nav-title">Austin</span>
+    </a>
   </nav>
 
+  <script type="module" src="../js/entry.js"></script>
 </body>
 </html>

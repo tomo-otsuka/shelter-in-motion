@@ -11,15 +11,23 @@ import { setActiveMarker, flyToStop, dimMap } from './map.js';
 
 let currentStopId = null;
 let panelEl = null;
+let scrollEl = null;
+
+/** Callback notified whenever a stop is opened or closed */
+let onPanelChange = null;
 
 /** Will be set after lightbox module loads */
 let lightboxModule = null;
+
+const PARK_ICON = `<svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2L3.5 9h3L4.5 13h7l-2-4h3L8 2z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>`;
+const EVENT_ICON = `<svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.5l1.8 4.2 4.7.5-3.5 3.1 1 4.7L8 11.6 4 14l1-4.7L1.5 6.2l4.7-.5L8 1.5z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
 
 /**
  * Initialize panel DOM references and event listeners.
  */
 export function initPanel() {
   panelEl = document.getElementById('stop-panel');
+  scrollEl = document.getElementById('panel-scroll');
 
   document.getElementById('panel-close').addEventListener('click', closePanel);
   document.getElementById('panel-prev').addEventListener('click', () => navigateStop(-1));
@@ -29,15 +37,9 @@ export function initPanel() {
     // Don't handle keyboard when lightbox is open — let lightbox handle it
     if (document.body.classList.contains('lightbox-no-scroll')) return;
 
-    if (e.key === 'Escape') closePanel();
+    if (e.key === 'Escape' && currentStopId) closePanel();
     if (e.key === 'ArrowLeft' && currentStopId) navigateStop(-1);
     if (e.key === 'ArrowRight' && currentStopId) navigateStop(1);
-  });
-
-  // Scroll tracking for bottom indicator fade
-  panelEl.addEventListener('scroll', () => {
-    const isAtBottom = panelEl.scrollHeight - panelEl.scrollTop - panelEl.clientHeight < 24;
-    panelEl.classList.toggle('scrolled-bottom', isAtBottom);
   });
 
   // Dynamically import lightbox module
@@ -49,6 +51,14 @@ export function initPanel() {
 }
 
 /**
+ * Register a callback invoked when the panel opens (with stopId) or closes (with null).
+ * @param {function(string|null)} callback
+ */
+export function setPanelChangeHandler(callback) {
+  onPanelChange = callback;
+}
+
+/**
  * Open the panel for a given stop ID.
  */
 export function openPanel(stopId) {
@@ -57,13 +67,14 @@ export function openPanel(stopId) {
 
   currentStopId = stopId;
 
-  // Scroll panel to top before populating
-  panelEl.scrollTop = 0;
+  // Scroll panel body to top before populating
+  if (scrollEl) scrollEl.scrollTop = 0;
 
   populatePanel(stop);
   panelEl.classList.add('open');
   dimMap(true);
   setActiveMarker(stopId);
+  if (onPanelChange) onPanelChange(stopId);
   flyToStop(stopId);
   updateNavState();
 
@@ -81,6 +92,8 @@ export function openPanel(stopId) {
  * Close the panel.
  */
 export function closePanel() {
+  if (!panelEl.classList.contains('open') && !currentStopId) return;
+
   panelEl.classList.remove('open');
 
   // Reset stagger states for next open
@@ -91,6 +104,7 @@ export function closePanel() {
   currentStopId = null;
   setActiveMarker(null);
   dimMap(false);
+  if (onPanelChange) onPanelChange(null);
 }
 
 /**
@@ -109,6 +123,17 @@ function navigateStop(direction) {
 }
 
 /**
+ * Format coordinates into a readable archival stamp (e.g., `35.08° N · 106.65° W`).
+ */
+function formatCoords(coords) {
+  if (!Array.isArray(coords) || coords.length < 2) return '';
+  const [lat, lng] = coords;
+  const latStr = `${Math.abs(lat).toFixed(2)}° ${lat >= 0 ? 'N' : 'S'}`;
+  const lngStr = `${Math.abs(lng).toFixed(2)}° ${lng >= 0 ? 'E' : 'W'}`;
+  return `${latStr} · ${lngStr}`;
+}
+
+/**
  * Populate panel DOM elements with stop data.
  */
 function populatePanel(stop) {
@@ -116,7 +141,13 @@ function populatePanel(stop) {
 
   // Meta (with stagger)
   const chapterEl = document.getElementById('panel-chapter');
-  chapterEl.textContent = chapter ? `Ch. ${chapter.number} — ${chapter.title}` : '';
+  if (chapter) {
+    chapterEl.textContent = `Ch. ${chapter.number} — ${chapter.title}`;
+  } else if (stop.chapter === 'the-beginning') {
+    chapterEl.textContent = 'Prologue — Departure';
+  } else {
+    chapterEl.textContent = '';
+  }
   chapterEl.className = 'panel-chapter stagger-in stagger-1';
 
   const datesEl = document.getElementById('panel-dates');
@@ -140,7 +171,8 @@ function populatePanel(stop) {
   if (stop.nationalPark) {
     const tag = document.createElement('span');
     tag.className = 'highlight-tag park';
-    tag.textContent = stop.nationalPark;
+    tag.innerHTML = PARK_ICON;
+    tag.appendChild(document.createTextNode(stop.nationalPark));
     highlightsEl.appendChild(tag);
   }
 
@@ -148,7 +180,8 @@ function populatePanel(stop) {
     stop.events.forEach(event => {
       const tag = document.createElement('span');
       tag.className = 'highlight-tag event';
-      tag.textContent = event;
+      tag.innerHTML = EVENT_ICON;
+      tag.appendChild(document.createTextNode(event));
       highlightsEl.appendChild(tag);
     });
   }
@@ -158,11 +191,19 @@ function populatePanel(stop) {
   notesEl.textContent = stop.notes || '';
   notesEl.className = 'panel-notes stagger-in stagger-4';
 
-  // Entry Link (with stagger)
+  // Entry Link CTA card (with stagger)
   const entryLinkEl = document.getElementById('panel-entry-link');
   entryLinkEl.className = 'panel-entry-link stagger-in stagger-4';
   if (stop.hasEntry) {
-    entryLinkEl.innerHTML = `<a href="entries/${stop.id}.html" class="read-more-link">Read the full entry &rarr;</a>`;
+    entryLinkEl.innerHTML = `
+      <a href="entries/${stop.id}.html" class="read-more-link">
+        <span class="read-more-copy">
+          <span class="read-more-eyebrow">Full Entry &amp; Photo Essay</span>
+          <span class="read-more-title">Read the full journal entry</span>
+        </span>
+        <span class="read-more-arrow" aria-hidden="true">&rarr;</span>
+      </a>
+    `;
   } else {
     entryLinkEl.innerHTML = '';
   }
@@ -172,19 +213,17 @@ function populatePanel(stop) {
   if (linkedStopsEl) {
     linkedStopsEl.className = 'panel-linked-stops stagger-in stagger-4';
     linkedStopsEl.innerHTML = '';
-    
+
     if (stop.linkedStops && stop.linkedStops.length > 0) {
-      const linkedLinks = stop.linkedStops.map(linkedId => {
+      stop.linkedStops.forEach(linkedId => {
         const linkedStop = getStop(linkedId);
-        if (!linkedStop) return '';
-        return `<span class="linked-stop-link" data-id="${linkedId}">Also visited: ${linkedStop.title} &rarr;</span>`;
-      }).join('');
-      linkedStopsEl.innerHTML = linkedLinks;
-      
-      linkedStopsEl.querySelectorAll('.linked-stop-link').forEach(link => {
-        link.addEventListener('click', (e) => {
-          openPanel(e.target.dataset.id);
-        });
+        if (!linkedStop) return;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'linked-stop-link';
+        btn.textContent = `Also visited: ${linkedStop.title} →`;
+        btn.addEventListener('click', () => openPanel(linkedId));
+        linkedStopsEl.appendChild(btn);
       });
     }
   }
@@ -192,16 +231,17 @@ function populatePanel(stop) {
   // Hero image
   const heroImg = document.getElementById('panel-hero-img');
   const heroContainer = document.querySelector('.panel-hero');
+  const heroEmptyEl = document.getElementById('panel-hero-empty');
+  const emptyDayEl = document.getElementById('panel-empty-day');
+  const emptyCoordsEl = document.getElementById('panel-empty-coords');
   const photoCountEl = document.getElementById('panel-photo-count');
 
   if (stop.photos && stop.photos.length > 0) {
-    // Show loading shimmer
     heroContainer.classList.add('loading');
     heroContainer.classList.remove('empty');
-    heroContainer.removeAttribute('data-empty');
+    heroContainer.style.removeProperty('cursor');
+    if (heroEmptyEl) heroEmptyEl.hidden = true;
 
-    heroImg.src = `assets/images/${stop.id}/${stop.photos[0]}`;
-    heroImg.alt = stop.title;
     heroImg.classList.remove('loaded');
     heroImg.onload = () => {
       heroImg.classList.add('loaded');
@@ -210,28 +250,39 @@ function populatePanel(stop) {
     heroImg.onerror = () => {
       heroContainer.classList.remove('loading');
     };
+    heroImg.src = `assets/images/${stop.id}/${stop.photos[0]}`;
+    heroImg.alt = stop.title;
 
-    // Photo count badge
+    if (heroImg.complete && heroImg.naturalWidth > 0) {
+      heroImg.classList.add('loaded');
+      heroContainer.classList.remove('loading');
+    }
+
     if (photoCountEl) {
       photoCountEl.textContent = `${stop.photos.length} photo${stop.photos.length !== 1 ? 's' : ''}`;
     }
 
-    // Hero click → open lightbox at index 0
-    heroContainer.onclick = () => {
+    heroContainer.onclick = (e) => {
+      if (e.target.closest('#panel-close')) return;
       if (lightboxModule && stop.photos && stop.photos.length > 0) {
         const photoUrls = stop.photos.map(p => `assets/images/${stop.id}/${p}`);
         lightboxModule.openLightbox(photoUrls, 0, stop.title);
       }
     };
   } else {
+    heroImg.onload = null;
+    heroImg.onerror = null;
     heroImg.removeAttribute('src');
     heroImg.alt = '';
     heroImg.classList.remove('loaded');
     heroContainer.classList.add('empty');
     heroContainer.classList.remove('loading');
-    heroContainer.setAttribute('data-empty', 'photos coming soon');
     heroContainer.onclick = null;
     heroContainer.style.cursor = 'default';
+
+    if (emptyDayEl) emptyDayEl.textContent = `Day ${stop.dayOfTrip}`;
+    if (emptyCoordsEl) emptyCoordsEl.textContent = formatCoords(stop.coordinates);
+    if (heroEmptyEl) heroEmptyEl.hidden = false;
 
     if (photoCountEl) {
       photoCountEl.textContent = '';
@@ -246,13 +297,15 @@ function populatePanel(stop) {
   if (stop.photos && stop.photos.length > 1) {
     stop.photos.slice(1).forEach((photo, i) => {
       const img = document.createElement('img');
-      img.src = `assets/images/${stop.id}/${photo}`;
       img.alt = `${stop.title} — photo ${i + 2}`;
       img.className = 'photo';
       img.loading = 'lazy';
-      img.style.animationDelay = `${(i + 1) * 100}ms`;
+      img.onload = () => img.classList.add('loaded');
+      img.src = `assets/images/${stop.id}/${photo}`;
+      if (img.complete && img.naturalWidth > 0) {
+        img.classList.add('loaded');
+      }
 
-      // Gallery image click → open lightbox at this index
       img.addEventListener('click', () => {
         if (lightboxModule && stop.photos) {
           const photoUrls = stop.photos.map(p => `assets/images/${stop.id}/${p}`);
@@ -278,15 +331,31 @@ function buildLocationLine(stop) {
 }
 
 /**
- * Update prev/next button states and the counter.
+ * Update prev/next button states, adjacent stop titles, counter, and progress bar.
  */
 function updateNavState() {
   const index = getStopIndex(currentStopId);
   const total = getStopCount();
+  const prevStop = getStopByIndex(index - 1);
+  const nextStop = getStopByIndex(index + 1);
 
-  document.getElementById('panel-prev').disabled = index <= 0;
-  document.getElementById('panel-next').disabled = index >= total - 1;
+  const prevBtn = document.getElementById('panel-prev');
+  const nextBtn = document.getElementById('panel-next');
+  const prevName = prevBtn.querySelector('.nav-stop-name');
+  const nextName = nextBtn.querySelector('.nav-stop-name');
+
+  prevBtn.disabled = !prevStop;
+  nextBtn.disabled = !nextStop;
+
+  if (prevName) prevName.textContent = prevStop ? prevStop.title : 'Start';
+  if (nextName) nextName.textContent = nextStop ? nextStop.title : 'End';
+
   document.getElementById('panel-counter').textContent = `${index + 1} / ${total}`;
+
+  const progressFill = document.getElementById('panel-progress-fill');
+  if (progressFill && total > 0) {
+    progressFill.style.width = `${((index + 1) / total) * 100}%`;
+  }
 }
 
 /**
@@ -296,7 +365,7 @@ function formatDateRange(start, end) {
   if (!start) return '';
 
   const opts = { month: 'short', day: 'numeric' };
-  const startDate = new Date(start + 'T12:00:00'); // Noon to avoid timezone edge cases
+  const startDate = new Date(start + 'T12:00:00');
   const startStr = startDate.toLocaleDateString('en-US', opts);
 
   if (!end || start === end) {
