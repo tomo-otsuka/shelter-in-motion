@@ -429,3 +429,28 @@ body.entry-page {
     font-size: 1.35rem;
   }
 }
+
+.entry-legal-footer {
+  max-width: 720px;
+  margin: 0 auto var(--space-xl);
+  padding: var(--space-md) var(--space-lg) 0;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  color: var(--text-caption);
+}
+
+.entry-legal-footer a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.entry-legal-footer a:hover {
+  color: var(--accent-hover);
+  text-decoration: underline;
+}
