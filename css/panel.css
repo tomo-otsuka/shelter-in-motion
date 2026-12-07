@@ -631,3 +631,22 @@
     display: none;
   }
 }
+
+.panel-legal-row {
+  text-align: center;
+  margin-top: 0.45rem;
+}
+
+.panel-legal-link {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-caption);
+  text-decoration: none;
+  transition: color var(--duration-fast) ease;
+}
+
+.panel-legal-link:hover {
+  color: var(--accent);
+}

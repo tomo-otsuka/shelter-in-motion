@@ -82,6 +82,17 @@ function initEntryPage() {
       });
     });
   }
+
+  // 4. Subtle legal & copyright footer
+  const footerNav = document.querySelector('.entry-footer-nav');
+  if (footerNav && !document.querySelector('.entry-legal-footer')) {
+    const legalFooter = document.createElement('footer');
+    legalFooter.className = 'entry-legal-footer';
+    legalFooter.innerHTML =
+      '<span>&copy; 2021&ndash;2026 Tomo Otsuka &middot; Personal travel log (2021&ndash;2022)</span>' +
+      '<a href="../legal.html">Legal, Travel Disclaimer &amp; Privacy</a>';
+    footerNav.insertAdjacentElement('afterend', legalFooter);
+  }
 }
 
 initEntryPage();
